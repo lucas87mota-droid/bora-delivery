@@ -1,0 +1,105 @@
+bora. — App de Delivery (React/Next.js + Supabase)
+====================================================
+
+Este protótipo foi construído em Next.js 16 (React) + TypeScript + Tailwind,
+seguindo o design Figma "bora.", e integrado com Supabase para autenticação
+e persistência de pedidos.
+
+ARQUITETURA
+-----------
+- Frontend: Next.js 16 + React + TypeScript + Tailwind CSS 4
+- Backend: Supabase (PostgreSQL na nuvem + Auth)
+- API de dados: https://apifakedelivery.vercel.app (restaurants, foods, users)
+  - Tenta a API real primeiro
+  - Se ela estiver fora (erro 500), usa dados de exemplo embutidos
+- Carrinho: em memória (React Context) + persistência em localStorage
+- Pedidos finalizados: salvos no Supabase
+
+TELAS (todas em React, navegação por hash)
+------------------------------------------
+  #/restaurants       → Lista de restaurantes (card destaque + lista "Pertinho de você")
+  #/restaurants/{id}  → Detalhe do restaurante + cardápio
+  #/foods             → Grid 2x2 de pratos favoritos da vizinhança
+  #/foods/{id}        → Detalhe do prato + customização "Do seu jeito" + add ao carrinho
+  #/users             → Lista de pessoas da comunidade
+  #/users/{id}        → Perfil da pessoa + depoimento
+  #/cart              → Carrinho com itens, qty steppers, subtotal + total
+  #/login             → Login (email + senha via Supabase Auth)
+  #/signup            → Cadastro (cria profile no Supabase automaticamente)
+  #/checkout          → Tela de pagamento (cartão simulado, com máscara)
+  #/orders            → Histórico de pedidos do usuário logado
+
+COMO CONFIGURAR O SUPABASE
+--------------------------
+1. Crie um projeto no Supabase (ou use o existente).
+
+2. No painel do Supabase, vá em "SQL Editor" → "New query".
+
+3. Cole o conteúdo do arquivo `supabase-schema.sql` (deste ZIP) e rode.
+   Isso cria as tabelas: profiles, addresses, orders, order_items
+   Com Row Level Security habilitada (cada usuário só vê seus dados).
+
+4. Vá em "Project Settings" → "API" e copie:
+   - Project URL (ex.: https://xyz.supabase.co)
+   - Project API keys → "anon" → "public" (começa com eyJ...)
+
+5. No projeto Next.js, crie/edita o arquivo `.env` na raiz com:
+   NEXT_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-chave-anon-publica
+
+6. Reinicie o `bun run dev`. O banner "Supabase não configurado" some
+   das telas de login/cadastro e o app passa a usar auth real.
+
+ESTRUTURA DO CÓDIGO
+-------------------
+src/
+├── app/
+│   ├── layout.tsx       → Root layout com AppProviders
+│   ├── page.tsx         → Renderiza <AppShell />
+│   └── globals.css      → Design system completo (Figma bora.)
+├── components/
+│   ├── providers/
+│   │   ├── app-providers.tsx   → Combina Auth + Cart providers
+│   │   ├── auth-provider.tsx   → Context de auth (signUp/signIn/signOut)
+│   │   └── cart-provider.tsx   → Context de carrinho (add/remove/total)
+│   └── bora/
+│       ├── app-shell.tsx       → Shell do app (header + content + tab bar)
+│       ├── icons.tsx           → Ícones SVG inline
+│       ├── shared.tsx          → Componentes compartilhados (loading, erro, banner)
+│       ├── use-api.ts          → Hook de fetch com cache
+│       └── views/
+│           ├── restaurants-list.tsx
+│           ├── restaurant-detail.tsx
+│           ├── foods-list.tsx
+│           ├── food-detail.tsx
+│           ├── users-list.tsx
+│           ├── user-detail.tsx
+│           ├── cart.tsx
+│           ├── auth.tsx        → Login + Signup
+│           ├── checkout.tsx   → Pagamento simulado + salva pedido no Supabase
+│           └── orders.tsx     → Lista pedidos do Supabase
+└── lib/
+    ├── api.ts          → Cliente da API apifakedelivery.vercel.app + fallback
+    ├── supabase.ts     → Cliente Supabase
+    ├── router.ts       → Hook useHashRoute() para navegação por hash
+    └── types.ts        → Tipos TypeScript
+
+FLUXO DE PEDIDO (teste no app)
+------------------------------
+1. Clica em "Pratos" → clica no "Smash da Casa"
+2. Ajusta qty (ex.: 2) e marca adicionais (cheddar, bacon)
+3. Clica em "Adicionar · R$ X" → vai para o carrinho
+4. No carrinho, vê subtotal + entrega + total
+5. Clica em "Entrar para finalizar" (se não logado) → tela de login
+6. Faz login (ou cria conta nova) → volta pro checkout
+7. Preenche endereço + cartão (simulado, máscara aplica sozinha)
+8. Clica em "Confirmar pedido · R$ X" → pedido salvo no Supabase
+9. Tela de sucesso → redireciona para #/orders (histórico)
+10. No Supabase Dashboard → Table Editor → orders e order_items aparecem
+
+NOTAS
+-----
+- O pagamento é SIMULADO. Nenhum cartão real é cobrado.
+- A API apifakedelivery.vercel.app às vezes retorna erro 500; nesse caso
+  o app mostra "Modo demonstração" com dados de exemplo.
+- O design segue o Figma "bora." (paleta creme + coral, mobile-first).
